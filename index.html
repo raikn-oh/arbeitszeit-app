@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14251f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Arbeitszeit</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17251f;--muted:#68766f;--green:#176b4a;--line:#e2e9e4;--red:#b83c3c;--amber:#a66b12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#14251f;color:white;padding:calc(18px + env(safe-area-inset-top)) 20px 22px}
+header small{opacity:.75}header h1{margin:5px 0 0;font-size:25px}
+main{max-width:760px;margin:auto;padding:16px 14px 100px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:0 0 14px}
+.tabs button{border:0;background:#e5ece7;color:#31443a;border-radius:999px;padding:10px 14px;font-weight:650;white-space:nowrap}
+.tabs button.active{background:#14251f;color:white}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:13px;box-shadow:0 3px 12px #1b38200a}
+.eyebrow{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.big{font-size:42px;font-weight:750;letter-spacing:-1.5px;margin:7px 0}
+.status{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+button,.btn{font:inherit;cursor:pointer}
+.action{border:0;border-radius:13px;padding:15px 10px;font-weight:700;min-height:54px}
+.start{background:#dff3e8;color:#145d3e}.pause{background:#fff0d8;color:#87570c}.resume{background:#e7eefb;color:#294f91}.stop{background:#fbe5e5;color:#9c2929}
+.secondary{background:#edf1ee;color:#24372d;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-weight:650}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.muted{color:var(--muted)}.positive{color:var(--green);font-weight:700}.negative{color:var(--red);font-weight:700}
+h2{font-size:18px;margin:0 0 13px}.hidden{display:none!important}
+label{display:block;font-size:13px;font-weight:650;margin:11px 0 5px;color:#45564c}
+input,select{width:100%;padding:12px;border:1px solid #d5dfd8;border-radius:10px;background:white;font:inherit;color:var(--ink)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
+.small{font-size:12px;color:var(--muted);line-height:1.45}.notice{background:#fff6e6;border:1px solid #f1dfb8;border-radius:12px;padding:12px;font-size:13px;line-height:1.45}
+.metric{font-size:24px;font-weight:750}.actionsline{display:flex;gap:8px;flex-wrap:wrap}
+.entry{padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}
+footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
+@media(min-width:600px){main{padding-top:22px}.big{font-size:48px}}
+</style>
+</head>
+<body>
+<header><small>DEIN PERSÖNLICHES ZEITKONTO</small><h1>Arbeitszeit</h1></header>
+<main>
+<nav class="tabs">
+<button class="active" data-tab="clock">Stempeluhr</button><button data-tab="summary">Auswertung</button><button data-tab="history">Verlauf</button><button data-tab="settings">Einstellungen</button>
+</nav>
+<section id="clock">
+<div class="card">
+<div class="eyebrow" id="todayLabel">Heute</div>
+<div class="big" id="liveTime">00:00:00</div>
+<div class="status" id="stateLabel">Noch nicht eingestempelt</div>
+<div class="grid">
+<button class="action start" id="inBtn">▶ Einstempeln</button>
+<button class="action pause" id="pauseBtn">Ⅱ Pause beginnen</button>
+<button class="action resume" id="resumeBtn">▶ Weiterarbeiten</button>
+<button class="action stop" id="outBtn">■ Ausstempeln</button>
+</div>
+<div class="small" style="margin-top:12px" id="gpsStatus">Standort wird nur beim Stempeln abgefragt, wenn erlaubt.</div>
+</div>
+<div class="card">
+<h2>Heutige Buchungen</h2><div id="todayEvents" class="muted">Noch keine Buchungen.</div>
+</div>
+<div class="card">
+<h2>Manueller Eintrag</h2>
+<p class="small">Für Außendienst, Homeoffice oder vergessene Stempelzeiten. Nachträgliche Einträge werden als manuell markiert.</p>
+<div class="formgrid">
+<div><label for="manualDate">Datum</label><input id="manualDate" type="date"></div>
+<div><label for="manualType">Buchung</label><select id="manualType"><option value="in">Arbeitsbeginn</option><option value="pauseStart">Pause beginnen</option><option value="pauseEnd">Pause beenden</option><option value="out">Arbeitsende</option></select></div>
+<div><label for="manualTime">Uhrzeit</label><input id="manualTime" type="time"></div>
+<div><label for="manualNote">Notiz (optional)</label><input id="manualNote" placeholder="z. B. Kunde / Homeoffice"></div>
+</div>
+<button class="secondary" id="addManual" style="margin-top:12px;width:100%">Eintrag hinzufügen</button>
+</div>
+</section>
+<section id="summary" class="hidden">
+<div class="card"><h2>Wochenübersicht</h2><div class="row"><span class="muted">Sollzeit</span><strong id="weekSoll">40:00 Std.</strong></div><div class="row"><span class="muted">Istzeit</span><strong id="weekIst">00:00 Std.</strong></div><div class="row"><span>Saldo</span><strong id="weekSaldo">00:00 Std.</strong></div></div>
+<div class="card"><h2>Monatsübersicht</h2><div class="row"><span class="muted">Sollzeit</span><strong id="monthSoll">00:00 Std.</strong></div><div class="row"><span class="muted">Istzeit</span><strong id="monthIst">00:00 Std.</strong></div><div class="row"><span>Saldo</span><strong id="monthSaldo">00:00 Std.</strong></div></div>
+<div class="card"><h2>Letzte 7 Tage</h2><div id="weekRows"></div></div>
+<div class="card"><h2>Monatsverlauf</h2><div id="monthRows"></div></div>
+<div class="actionsline"><button class="secondary" id="exportCsv">CSV / Excel-Export</button><button class="secondary" id="exportJson">Datensicherung</button></div>
+</section>
+<section id="history" class="hidden">
+<div class="card"><h2>Alle Buchungen</h2><div id="historyList"></div></div>
+</section>
+<section id="settings" class="hidden">
+<div class="card">
+<h2>Arbeitszeitmodell</h2>
+<label for="weeklyHours">Wochen-Sollstunden</label><input id="weeklyHours" type="number" min="1" max="80" step=".5" value="40">
+<p class="small">Standardmäßig werden die Wochenstunden auf Montag bis Freitag verteilt (hier 8 Stunden pro Arbeitstag).</p>
+<label for="workplace">Name des Betriebsstandorts</label><input id="workplace" placeholder="z. B. Firmenstandort">
+<label for="radius">Geofence-Radius in Metern</label><input id="radius" type="number" min="50" max="2000" value="150">
+<div class="formgrid"><div><label for="lat">Breitengrad</label><input id="lat" inputmode="decimal" placeholder="GPS-Koordinate"></div><div><label for="lon">Längengrad</label><input id="lon" inputmode="decimal" placeholder="GPS-Koordinate"></div></div>
+<div class="actionsline" style="margin-top:12px"><button class="secondary" id="getLocation">📍 Betriebsstandort hier festlegen</button><button class="secondary" id="saveSettings">Einstellungen speichern</button></div>
+</div>
+<div class="notice">iPhone-Hinweis: GPS benötigt HTTPS und deine Standortfreigabe. iOS-Web-Apps können Geofences nicht zuverlässig im Hintergrund überwachen. Diese App kann den Abstand zum gespeicherten Betriebsstandort prüfen, solange sie geöffnet ist. Es wird keine dauerhafte Bewegungsaufzeichnung angelegt.</div>
+<div class="card" style="margin-top:13px"><h2>Datenschutz & Daten</h2><p class="small">Deine Daten bleiben in diesem Browser auf diesem Gerät. Lösche Browserdaten nicht, ohne vorher eine Datensicherung zu exportieren. Für die Synchronisierung zwischen Geräten wäre später ein geschützter Server mit Anmeldung nötig.</p><button class="secondary" id="clearData">Alle Arbeitszeitdaten löschen</button></div>
+</section>
+<footer>Arbeitszeit-App · lokale Speicherung auf diesem Gerät</footer>
+</main>
+<script>
+const KEY='arbeitszeit-pwa-v1', SETTINGS='arbeitszeit-settings-v1';
+let events=JSON.parse(localStorage.getItem(KEY)||'[]');
+let settings=JSON.parse(localStorage.getItem(SETTINGS)||'{"weeklyHours":40,"radius":150,"workplace":""}');
+const $=id=>document.getElementById(id);
+const types={in:'Arbeitsbeginn',pauseStart:'Pause begonnen',pauseEnd:'Pause beendet',out:'Arbeitsende'};
+const pad=n=>String(n).padStart(2,'0');
+const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>dateKey(new Date());
+const fmtTime=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const minsText=m=>{let sign=m<0?'-':'';m=Math.abs(Math.round(m));return sign+pad(Math.floor(m/60))+':'+pad(m%60)};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(events));
+const saveSettings=()=>localStorage.setItem(SETTINGS,JSON.stringify(settings));
+function sortedDay(day){return events.filter(e=>e.date===day).sort((a,b)=>a.time.localeCompare(b.time)||a.created-b.created)}
+function calcDay(day){
+ let es=sortedDay(day), start=null, pause=null, work=0;
+ for(const e of es){let t=Number(e.time.slice(0,2))*60+Number(e.time.slice(3,5));
+  if(e.type==='in')start=t;
+  if(e.type==='pauseStart'&&start!==null){work+=Math.max(0,t-start);start=null;pause=t}
+  if(e.type==='pauseEnd'&&pause!==null){start=t;pause=null}
+  if(e.type==='out'&&start!==null){work+=Math.max(0,t-start);start=null}
+ }
+ if(start!==null){let now=new Date();if(day===today())work+=Math.max(0,now.getHours()*60+now.getMinutes()-start)}
+ return Math.round(work);
+}
+function currentState(){let es=sortedDay(today());return es.length?es[es.length-1].type:null}
+function addEvent(type,dt=new Date(),manual=false,note=''){
+ const date=dateKey(dt),time=fmtTime(dt);
+ events.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),date,time,type,manual,note,created:Date.now()});
+ save();render();
+}
+function gpsThen(type){
+ const label=$('gpsStatus');
+ if(!navigator.geolocation){addEvent(type);label.textContent='Ohne GPS erfasst.';return}
+ label.textContent='Standort wird abgefragt …';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const dt=new Date();events.push({id:String(Date.now()),date:dateKey(dt),time:fmtTime(dt),type,manual:false,note:'',lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy),created:Date.now()});save();render();
+  label.textContent=`GPS gespeichert (±${Math.round(pos.coords.accuracy)} m).`;
+ },err=>{addEvent(type);label.textContent='Ohne GPS erfasst: '+(err.code===1?'Standortfreigabe verweigert.': 'Standort nicht verfügbar.');},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+}
+function render(){
+ $('todayLabel').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+ $('liveTime').textContent=minsText(calcDay(today()))+':00';
+ const state=currentState();
+ $('stateLabel').textContent=state==='in'?'Du arbeitest gerade':state==='pauseStart'?'Du bist in der Pause':state==='pauseEnd'?'Du arbeitest wieder':state==='out'?'Feierabend – ausgestempelt':'Noch nicht eingestempelt';
+ $('inBtn').disabled=!!state&&state!=='out';$('pauseBtn').disabled=state!=='in';$('resumeBtn').disabled=state!=='pauseStart';$('outBtn').disabled=state!=='in'&&state!=='pauseEnd';
+ ['inBtn','pauseBtn','resumeBtn','outBtn'].forEach(id=>$(id).style.opacity=$(id).disabled?'.45':'1');
+ let es=sortedDay(today());$('todayEvents').innerHTML=es.length?es.map(e=>`<div class="row"><span>${types[e.type]} ${e.manual?'· manuell':''}</span><strong>${e.time}</strong></div>`).join(''):'Noch keine Buchungen.';
+ updateSummary();updateHistory();
+}
+function startOfWeek(d){let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+function datesBetween(a,b){let arr=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))arr.push(new Date(d));return arr}
+function dailySoll(d){return d.getDay()===0||d.getDay()===6?0:Number(settings.weeklyHours||40)/5*60}
+function rangeTotals(days){return days.reduce((o,d)=>{let k=dateKey(d);o.ist+=calcDay(k);o.soll+=dailySoll(d);return o},{ist:0,soll:0})}
+function setSaldo(id,n){$(id).textContent=minsText(n)+' Std.';$(id).className=n>=0?'positive':'negative'}
+function updateSummary(){
+ let now=new Date(),weekStart=startOfWeek(now),week=datesBetween(weekStart,now),monthStart=new Date(now.getFullYear(),now.getMonth(),1),month=datesBetween(monthStart,now);
+ let w=rangeTotals(week),m=rangeTotals(month);
+ $('weekSoll').textContent=minsText(w.soll)+' Std.';$('weekIst').textContent=minsText(w.ist)+' Std.';setSaldo('weekSaldo',w.ist-w.soll);
+ $('monthSoll').textContent=minsText(m.soll)+' Std.';$('monthIst').textContent=minsText(m.ist)+' Std.';setSaldo('monthSaldo',m.ist-m.soll);
+ $('weekRows').innerHTML=datesBetween(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6),now).map(d=>{let k=dateKey(d),i=calcDay(k),s=dailySoll(d);return `<div class="row"><span>${d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${minsText(i)} / ${minsText(s)} Std.</span><strong class="${i-s>=0?'positive':'negative'}">${i-s>=0?'+':''}${minsText(i-s)}</strong></div>`}).join('');
+ $('monthRows').innerHTML=month.map(d=>{let k=dateKey(d),i=calcDay(k),s=dailySoll(d);return `<div class="row"><span>${d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${minsText(i)} Std.</span><strong class="${i-s>=0?'positive':'negative'}">${i-s>=0?'+':''}${minsText(i-s)}</strong></div>`}).join('');
+}
+function updateHistory(){
+ let es=[...events].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ $('historyList').innerHTML=es.length?es.map(e=>`<div class="entry"><div class="row"><strong>${e.date.split('-').reverse().join('.')} · ${e.time}</strong><span>${types[e.type]}</span></div><div class="small">${e.manual?'Manuell erfasst':'Per Stempeluhr'}${e.note?' · '+escapeHtml(e.note):''}${e.lat?` · GPS ±${e.accuracy} m`:''}</div><button class="secondary" style="margin-top:7px" onclick="deleteEvent('${e.id}')">Eintrag löschen</button></div>`).join(''):'Noch keine Buchungen.';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.deleteEvent=id=>{if(confirm('Diesen Eintrag wirklich löschen?')){events=events.filter(e=>e.id!==id);save();render()}};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['clock','summary','history','settings'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='summary')updateSummary()});
+$('inBtn').onclick=()=>gpsThen('in');$('pauseBtn').onclick=()=>gpsThen('pauseStart');$('resumeBtn').onclick=()=>gpsThen('pauseEnd');$('outBtn').onclick=()=>gpsThen('out');
+$('manualDate').value=today();$('manualTime').value=fmtTime(new Date());
+$('addManual').onclick=()=>{let d=$('manualDate').value,t=$('manualTime').value;if(!d||!t)return alert('Bitte Datum und Uhrzeit angeben.');let [y,m,day]=d.split('-').map(Number),[h,min]=t.split(':').map(Number);let dt=new Date(y,m-1,day,h,min);addEvent($('manualType').value,dt,true,$('manualNote').value);$('manualNote').value='';alert('Manueller Eintrag gespeichert.')};
+function loadSettings(){ $('weeklyHours').value=settings.weeklyHours||40;$('workplace').value=settings.workplace||'';$('radius').value=settings.radius||150;$('lat').value=settings.lat??'';$('lon').value=settings.lon??''}
+$('saveSettings').onclick=()=>{settings={weeklyHours:Number($('weeklyHours').value)||40,workplace:$('workplace').value,radius:Number($('radius').value)||150,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value)};saveSettings();render();alert('Einstellungen gespeichert.')};
+$('getLocation').onclick=()=>{if(!navigator.geolocation)return alert('GPS wird von diesem Browser nicht unterstützt.');navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(6);$('lon').value=p.coords.longitude.toFixed(6);alert('Standort übernommen. Bitte anschließend Einstellungen speichern.')},()=>alert('Standort konnte nicht ermittelt werden. Bitte Standortfreigabe prüfen.'),{enableHighAccuracy:true})};
+$('exportCsv').onclick=()=>{let rows=[['Datum','Uhrzeit','Buchung','Erfassung','Notiz','Breitengrad','Längengrad','Genauigkeit m'],...events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(e=>[e.date,e.time,types[e.type],e.manual?'Manuell':'Stempeluhr',e.note||'',e.lat??'',e.lon??'',e.accuracy??''])];download('arbeitszeiten.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
+$('exportJson').onclick=()=>download('arbeitszeit-sicherung.json',JSON.stringify({events,settings},null,2),'application/json');
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+$('clearData').onclick=()=>{if(confirm('Wirklich alle Buchungen löschen? Vorher am besten Datensicherung exportieren.')){events=[];save();render()}};
+function distance(lat1,lon1,lat2,lon2){const R=6371000,p=Math.PI/180;let a=Math.sin((lat2-lat1)*p/2)**2+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.sin((lon2-lon1)*p/2)**2;return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
+let lastGeoCheck=0;
+function checkGeofence(){if(!settings.lat||!settings.lon||!navigator.geolocation||Date.now()-lastGeoCheck<60000)return;lastGeoCheck=Date.now();navigator.geolocation.getCurrentPosition(p=>{let dist=distance(p.coords.latitude,p.coords.longitude,settings.lat,settings.lon);if(dist<=Number(settings.radius||150)&&Notification.permission==='granted'&&!sessionStorage.getItem('insideNotice')){new Notification('Arbeitsstandort erreicht',{body:'Du bist in der Nähe deines Betriebs. Möchtest du deine Arbeitszeit erfassen?'});sessionStorage.setItem('insideNotice','1')}if(dist>Number(settings.radius||150)*1.5)sessionStorage.removeItem('insideNotice')},()=>{}, {maximumAge:30000,timeout:5000})}
+function askNotification(){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}
+loadSettings();render();setInterval(()=>{render();checkGeofence()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkGeofence()});if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
