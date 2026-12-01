@@ -1,33 +1,36 @@
-ARBEITSZEIT – ERSTE VERSION
+ARBEITSZEIT – VERSION 2
 
-Inhalt:
+Funktionen:
 - Ein-/Ausstempeln sowie Pause beginnen/fortsetzen
 - GPS-Koordinaten beim Stempeln (wenn erlaubt)
 - Manuelle Buchungen
-- Wochen-/Monatsauswertung gegen 40 Stunden/Woche
-- Buchungsverlauf und CSV-/JSON-Export
+- Abwesenheiten: Erholungsurlaub, Krankheit, Sonderurlaub, unbezahlter Urlaub,
+  Feiertag und sonstige bezahlte Abwesenheit
+- Bezahlte Abwesenheiten werden an Werktagen mit der täglichen Sollzeit angerechnet;
+  unbezahlte Abwesenheit wird nicht gutgeschrieben
+- Urlaubskonto mit einstellbarem Jahresanspruch
+- Monatsauswertung mit Jahres- und Monatsauswahl, Tagesliste und Balkengrafik
+- Jahresübersicht nach Monaten
+- Buchungsverlauf und CSV-/JSON-Export inklusive Abwesenheiten
 - Betriebsstandort und Radius speichern; Geofence-Prüfung solange App geöffnet ist
 
-WICHTIG:
-Diese Version speichert Daten lokal im Browser auf dem Gerät. Noch keine Cloud-Synchronisierung,
-kein Passwortschutz und keine manipulationssichere Zeiterfassung. Bitte regelmäßig Datensicherung exportieren.
-Die Geofence-Erinnerung ist auf iOS-PWAs nicht zuverlässig im Hintergrund verfügbar.
-
-LOKAL TESTEN:
-1. ZIP entpacken.
-2. Im Ordner ein Terminal öffnen und starten:
-   python -m http.server 8000
-3. Am PC im Browser http://localhost:8000 öffnen.
+WICHTIGE HINWEISE:
+- Bestehende Stempelbuchungen und Einstellungen aus Version 1 bleiben erhalten.
+- Abwesenheiten werden separat lokal auf diesem Gerät gespeichert.
+- Die Sollzeit wird derzeit gleichmäßig auf Montag bis Freitag verteilt (z. B. 8 Std./Tag
+  bei 40 Wochenstunden). Individuelle Wochenpläne und Feiertagskalender sind noch nicht
+  hinterlegt. Feiertage bitte bei Bedarf manuell als Abwesenheit eintragen.
+- Abwesenheiten werden derzeit als ganztägige Zeiträume erfasst; halbe Tage sind noch
+  nicht unterstützt.
+- Die App speichert Daten lokal im Browser auf dem Gerät. Es gibt keine Cloud-Synchronisierung,
+  keinen Passwortschutz und keine manipulationssichere Zeiterfassung. Bitte regelmäßig
+  eine JSON-Datensicherung exportieren.
+- Die Geofence-Erinnerung ist auf iOS-PWAs nicht zuverlässig im Hintergrund verfügbar.
 
 AUF DEM IPHONE:
-Eine PWA benötigt für GPS und Service Worker normalerweise HTTPS.
-Lade den Ordner auf einen HTTPS-Webhost (z. B. eigenen Webspace) hoch.
-Dann iPhone-Safari öffnen -> Teilen -> Zum Home-Bildschirm.
-Standortfreigabe in iOS erlauben.
+Wenn die aktualisierte Version nach dem Hochladen nicht erscheint, Safari vollständig
+schließen und die App erneut öffnen. Die App verwendet einen aktualisierten Cache-Namen.
 
-Nächste Ausbaustufen:
-- sichere Anmeldung und Cloud-Synchronisierung
-- Dienstplan / unterschiedliche Sollstunden je Wochentag
-- Urlaub, Krankheit, Feiertage
-- Korrektur- und Änderungsprotokoll
-- bessere Geofence-Erinnerung über native iOS-App
+DATENSCHUTZ:
+Die GitHub-Pages-Dateien sind öffentlich erreichbar. Arbeitszeit- und Abwesenheitsdaten
+werden nicht zu GitHub hochgeladen, sondern nur lokal im Browser gespeichert.

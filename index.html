@@ -35,7 +35,7 @@ input,select{width:100%;padding:12px;border:1px solid #d5dfd8;border-radius:10px
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
 .small{font-size:12px;color:var(--muted);line-height:1.45}.notice{background:#fff6e6;border:1px solid #f1dfb8;border-radius:12px;padding:12px;font-size:13px;line-height:1.45}
-.metric{font-size:24px;font-weight:750}.actionsline{display:flex;gap:8px;flex-wrap:wrap}
+.metric{font-size:24px;font-weight:750}.chart{display:flex;align-items:end;gap:8px;height:170px;padding:12px 4px 0;border-bottom:1px solid var(--line)}.barwrap{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted)}.bar{background:#2b8a62;border-radius:7px 7px 2px 2px;min-height:3px;margin:0 auto 6px;width:70%;}.bar.secondarybar{background:#d7a64b}.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf3ef;font-size:12px;font-weight:700}.actionsline{display:flex;gap:8px;flex-wrap:wrap}
 .entry{padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}
 footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 @media(min-width:600px){main{padding-top:22px}.big{font-size:48px}}
@@ -45,7 +45,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 <header><small>DEIN PERSÖNLICHES ZEITKONTO</small><h1>Arbeitszeit</h1></header>
 <main>
 <nav class="tabs">
-<button class="active" data-tab="clock">Stempeluhr</button><button data-tab="summary">Auswertung</button><button data-tab="history">Verlauf</button><button data-tab="settings">Einstellungen</button>
+<button class="active" data-tab="clock">Stempeluhr</button><button data-tab="absence">Abwesenheiten</button><button data-tab="summary">Übersicht</button><button data-tab="history">Verlauf</button><button data-tab="settings">Einstellungen</button>
 </nav>
 <section id="clock">
 <div class="card">
@@ -75,11 +75,21 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 <button class="secondary" id="addManual" style="margin-top:12px;width:100%">Eintrag hinzufügen</button>
 </div>
 </section>
+<section id="absence" class="hidden">
+<div class="card"><h2>Abwesenheit eintragen</h2><p class="small">Urlaub, Krankheit und andere Abwesenheiten werden automatisch auf deine Sollzeit angerechnet, soweit sie bezahlt sind. Wochenenden werden nicht als Arbeitstage gezählt.</p>
+<label for="absenceType">Art der Abwesenheit</label><select id="absenceType"><option value="vacation">Erholungsurlaub</option><option value="sick">Krankheit</option><option value="special">Sonderurlaub</option><option value="unpaid">Unbezahlter Urlaub</option><option value="holiday">Feiertag</option><option value="other">Sonstige bezahlte Abwesenheit</option></select>
+<div class="formgrid"><div><label for="absenceStart">Von</label><input id="absenceStart" type="date"></div><div><label for="absenceEnd">Bis einschließlich</label><input id="absenceEnd" type="date"></div></div>
+<label for="absenceNote">Notiz (optional)</label><input id="absenceNote" placeholder="z. B. Arzttermin / Anlass">
+<button class="secondary" id="addAbsence" style="width:100%;margin-top:13px">Abwesenheit speichern</button></div>
+<div class="card"><h2>Urlaubskonto <span class="pill" id="vacationYearLabel"></span></h2><div class="row"><span class="muted">Jahresanspruch</span><strong id="vacationEntitlement">Noch einzustellen</strong></div><div class="row"><span class="muted">Genommen</span><strong id="vacationUsed">0 Tage</strong></div><div class="row"><span>Verbleibend</span><strong id="vacationRemaining">–</strong></div><p class="small">Deinen jährlichen Urlaubsanspruch kannst du in den Einstellungen eintragen. Bis dahin wird kein Resturlaub geschätzt.</p></div>
+<div class="card"><h2>Erfasste Abwesenheiten</h2><div id="absenceList"></div></div>
+</section>
 <section id="summary" class="hidden">
-<div class="card"><h2>Wochenübersicht</h2><div class="row"><span class="muted">Sollzeit</span><strong id="weekSoll">40:00 Std.</strong></div><div class="row"><span class="muted">Istzeit</span><strong id="weekIst">00:00 Std.</strong></div><div class="row"><span>Saldo</span><strong id="weekSaldo">00:00 Std.</strong></div></div>
-<div class="card"><h2>Monatsübersicht</h2><div class="row"><span class="muted">Sollzeit</span><strong id="monthSoll">00:00 Std.</strong></div><div class="row"><span class="muted">Istzeit</span><strong id="monthIst">00:00 Std.</strong></div><div class="row"><span>Saldo</span><strong id="monthSaldo">00:00 Std.</strong></div></div>
-<div class="card"><h2>Letzte 7 Tage</h2><div id="weekRows"></div></div>
-<div class="card"><h2>Monatsverlauf</h2><div id="monthRows"></div></div>
+<div class="card"><h2>Auswertung auswählen</h2><div class="filters"><div><label for="viewYear">Jahr</label><select id="viewYear"></select></div><div><label for="viewMonth">Monat</label><select id="viewMonth"><option value="0">Januar</option><option value="1">Februar</option><option value="2">März</option><option value="3">April</option><option value="4">Mai</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">August</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Dezember</option></select></div></div></div>
+<div class="card"><h2 id="periodTitle">Monatsübersicht</h2><div class="row"><span class="muted">Sollzeit</span><strong id="monthSoll">00:00 Std.</strong></div><div class="row"><span class="muted">Gearbeitet</span><strong id="monthIst">00:00 Std.</strong></div><div class="row"><span class="muted">Angerechnete Abwesenheit</span><strong id="monthAbsence">00:00 Std.</strong></div><div class="row"><span>Saldo</span><strong id="monthSaldo">00:00 Std.</strong></div><div class="row"><span class="muted">Urlaub</span><strong id="monthVacation">0 Tage</strong></div><div class="row"><span class="muted">Krankheit</span><strong id="monthSick">0 Tage</strong></div><div class="row"><span class="muted">Sonderurlaub</span><strong id="monthSpecial">0 Tage</strong></div></div>
+<div class="card"><h2>Arbeitszeit im Monatsverlauf</h2><p class="small">Grün = gearbeitete Stunden · Gold = angerechnete Abwesenheit. Die Grafik zeigt die Tageswerte.</p><div id="monthChart" class="chart"></div></div>
+<div class="card"><h2>Tagesübersicht</h2><div id="monthRows"></div></div>
+<div class="card"><h2>Jahresübersicht</h2><div id="yearRows"></div></div>
 <div class="actionsline"><button class="secondary" id="exportCsv">CSV / Excel-Export</button><button class="secondary" id="exportJson">Datensicherung</button></div>
 </section>
 <section id="history" class="hidden">
@@ -89,6 +99,8 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 <div class="card">
 <h2>Arbeitszeitmodell</h2>
 <label for="weeklyHours">Wochen-Sollstunden</label><input id="weeklyHours" type="number" min="1" max="80" step=".5" value="40">
+<label for="vacationEntitlementSetting">Urlaubsanspruch pro Jahr (Tage)</label><input id="vacationEntitlementSetting" type="number" min="0" max="60" step="0.5" placeholder="Bitte eintragen">
+<p class="small">Bitte trage deinen tatsächlichen Jahresanspruch laut Arbeitsvertrag ein. Es wird kein Anspruch vorausgesetzt.</p>
 <p class="small">Standardmäßig werden die Wochenstunden auf Montag bis Freitag verteilt (hier 8 Stunden pro Arbeitstag).</p>
 <label for="workplace">Name des Betriebsstandorts</label><input id="workplace" placeholder="z. B. Firmenstandort">
 <label for="radius">Geofence-Radius in Metern</label><input id="radius" type="number" min="50" max="2000" value="150">
@@ -101,17 +113,20 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 <footer>Arbeitszeit-App · lokale Speicherung auf diesem Gerät</footer>
 </main>
 <script>
-const KEY='arbeitszeit-pwa-v1', SETTINGS='arbeitszeit-settings-v1';
+const KEY='arbeitszeit-pwa-v1', SETTINGS='arbeitszeit-settings-v1', ABSENCES='arbeitszeit-absences-v1';
 let events=JSON.parse(localStorage.getItem(KEY)||'[]');
+let absences=JSON.parse(localStorage.getItem(ABSENCES)||'[]');
 let settings=JSON.parse(localStorage.getItem(SETTINGS)||'{"weeklyHours":40,"radius":150,"workplace":""}');
 const $=id=>document.getElementById(id);
 const types={in:'Arbeitsbeginn',pauseStart:'Pause begonnen',pauseEnd:'Pause beendet',out:'Arbeitsende'};
+const absenceTypes={vacation:'Erholungsurlaub',sick:'Krankheit',special:'Sonderurlaub',unpaid:'Unbezahlter Urlaub',holiday:'Feiertag',other:'Sonstige bezahlte Abwesenheit'};
 const pad=n=>String(n).padStart(2,'0');
 const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today=()=>dateKey(new Date());
 const fmtTime=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const minsText=m=>{let sign=m<0?'-':'';m=Math.abs(Math.round(m));return sign+pad(Math.floor(m/60))+':'+pad(m%60)};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(events));
+const saveAbsences=()=>localStorage.setItem(ABSENCES,JSON.stringify(absences));
 const saveSettings=()=>localStorage.setItem(SETTINGS,JSON.stringify(settings));
 function sortedDay(day){return events.filter(e=>e.date===day).sort((a,b)=>a.time.localeCompare(b.time)||a.created-b.created)}
 function calcDay(day){
@@ -148,42 +163,54 @@ function render(){
  $('inBtn').disabled=!!state&&state!=='out';$('pauseBtn').disabled=state!=='in';$('resumeBtn').disabled=state!=='pauseStart';$('outBtn').disabled=state!=='in'&&state!=='pauseEnd';
  ['inBtn','pauseBtn','resumeBtn','outBtn'].forEach(id=>$(id).style.opacity=$(id).disabled?'.45':'1');
  let es=sortedDay(today());$('todayEvents').innerHTML=es.length?es.map(e=>`<div class="row"><span>${types[e.type]} ${e.manual?'· manuell':''}</span><strong>${e.time}</strong></div>`).join(''):'Noch keine Buchungen.';
- updateSummary();updateHistory();
+ updateSummary();updateHistory();updateAbsence();
 }
 function startOfWeek(d){let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
 function datesBetween(a,b){let arr=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))arr.push(new Date(d));return arr}
 function dailySoll(d){return d.getDay()===0||d.getDay()===6?0:Number(settings.weeklyHours||40)/5*60}
-function rangeTotals(days){return days.reduce((o,d)=>{let k=dateKey(d);o.ist+=calcDay(k);o.soll+=dailySoll(d);return o},{ist:0,soll:0})}
+function absenceForDay(day){return absences.filter(a=>day>=a.start&&day<=a.end)}
+function absenceCredit(day){let d=new Date(day+'T12:00:00'),s=dailySoll(d);if(!s)return 0;let list=absenceForDay(day);if(!list.length)return 0;let credit=0;for(const a of list){if(a.type==='unpaid')continue;credit=Math.max(credit,a.half?s/2:s)}return Math.min(s,credit)}
+function absenceDaysInRange(type,start,end){let n=0;let from=new Date(start+'T12:00:00'),to=new Date(end+'T12:00:00');for(const d of datesBetween(from,to)){let k=dateKey(d);if(dailySoll(d)>0&&absenceForDay(k).some(a=>a.type===type))n+=absenceForDay(k).some(a=>a.half)?0.5:1}return n}
+function rangeTotals(days){return days.reduce((o,d)=>{let k=dateKey(d);o.ist+=calcDay(k);o.abs+=absenceCredit(k);o.soll+=dailySoll(d);return o},{ist:0,abs:0,soll:0})}
 function setSaldo(id,n){$(id).textContent=minsText(n)+' Std.';$(id).className=n>=0?'positive':'negative'}
+function renderYearOptions(){let sel=$('viewYear'),current=new Date().getFullYear();sel.innerHTML='';for(let y=current-3;y<=current+2;y++){let op=document.createElement('option');op.value=y;op.textContent=y;sel.appendChild(op)}sel.value=current;$('viewMonth').value=new Date().getMonth()}
 function updateSummary(){
- let now=new Date(),weekStart=startOfWeek(now),week=datesBetween(weekStart,now),monthStart=new Date(now.getFullYear(),now.getMonth(),1),month=datesBetween(monthStart,now);
- let w=rangeTotals(week),m=rangeTotals(month);
- $('weekSoll').textContent=minsText(w.soll)+' Std.';$('weekIst').textContent=minsText(w.ist)+' Std.';setSaldo('weekSaldo',w.ist-w.soll);
- $('monthSoll').textContent=minsText(m.soll)+' Std.';$('monthIst').textContent=minsText(m.ist)+' Std.';setSaldo('monthSaldo',m.ist-m.soll);
- $('weekRows').innerHTML=datesBetween(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6),now).map(d=>{let k=dateKey(d),i=calcDay(k),s=dailySoll(d);return `<div class="row"><span>${d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${minsText(i)} / ${minsText(s)} Std.</span><strong class="${i-s>=0?'positive':'negative'}">${i-s>=0?'+':''}${minsText(i-s)}</strong></div>`}).join('');
- $('monthRows').innerHTML=month.map(d=>{let k=dateKey(d),i=calcDay(k),s=dailySoll(d);return `<div class="row"><span>${d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span>${minsText(i)} Std.</span><strong class="${i-s>=0?'positive':'negative'}">${i-s>=0?'+':''}${minsText(i-s)}</strong></div>`}).join('');
+ let year=Number($('viewYear').value||new Date().getFullYear()),month=Number($('viewMonth').value||0),start=new Date(year,month,1),end=new Date(year,month+1,0);if(year===new Date().getFullYear()&&month===new Date().getMonth())end=new Date();let days=datesBetween(start,end),tot=rangeTotals(days);
+ $('periodTitle').textContent=start.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+ $('monthSoll').textContent=minsText(tot.soll)+' Std.';$('monthIst').textContent=minsText(tot.ist)+' Std.';$('monthAbsence').textContent=minsText(tot.abs)+' Std.';setSaldo('monthSaldo',tot.ist+tot.abs-tot.soll);
+ $('monthVacation').textContent=absenceDaysInRange('vacation',dateKey(start),dateKey(end))+' Tage';$('monthSick').textContent=absenceDaysInRange('sick',dateKey(start),dateKey(end))+' Tage';$('monthSpecial').textContent=absenceDaysInRange('special',dateKey(start),dateKey(end))+' Tage';
+ $('monthRows').innerHTML=days.map(d=>{let k=dateKey(d),i=calcDay(k),a=absenceCredit(k),s=dailySoll(d),absence=absenceForDay(k).map(x=>absenceTypes[x.type]).join(', ');return `<div class="row"><span>${d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}<br><span class="small">${absence||''}</span></span><span>${minsText(i)} + ${minsText(a)} / ${minsText(s)} Std.</span><strong class="${i+a-s>=0?'positive':'negative'}">${i+a-s>=0?'+':''}${minsText(i+a-s)}</strong></div>`}).join('');
+ let max=Math.max(1,...days.map(d=>Math.max(calcDay(dateKey(d)),absenceCredit(dateKey(d)))));$('monthChart').innerHTML=days.map(d=>{let k=dateKey(d),i=calcDay(k),a=absenceCredit(k),h=150*i/max,ha=150*a/max;return `<div class="barwrap" title="${k}: ${minsText(i)} gearbeitet, ${minsText(a)} Abwesenheit"><div style="height:150px;display:flex;align-items:end;justify-content:center;gap:2px"><div class="bar" style="height:${Math.max(i?3:0,h)}px"></div><div class="bar secondarybar" style="height:${Math.max(a?3:0,ha)}px"></div></div>${d.getDate()}</div>`}).join('');
+ let yearStart=new Date(year,0,1),yearEnd=new Date(year,11,31);$('yearRows').innerHTML=Array.from({length:12},(_,m)=>{let a=new Date(year,m,1),b=new Date(year,m+1,0),now=new Date();if(a>now)return `<div class="row"><span>${a.toLocaleDateString('de-DE',{month:'long'})}</span><span class="small">Noch nicht begonnen</span><span></span></div>`;if(b>now)b=now;let ds=datesBetween(a,b),t=rangeTotals(ds),v=absenceDaysInRange('vacation',dateKey(a),dateKey(b)),s=absenceDaysInRange('sick',dateKey(a),dateKey(b));return `<div class="row"><span>${a.toLocaleDateString('de-DE',{month:'long'})}</span><span>${minsText(t.ist+t.abs-t.soll)} Std.</span><span class="small">Urlaub ${v} · Krank ${s}</span></div>`}).join('');
 }
+function updateAbsence(){let y=Number($('viewYear')?.value||new Date().getFullYear());$('vacationYearLabel').textContent=y;let entitlement=settings.vacationDays==null?'':Number(settings.vacationDays);let used=absenceDaysInRange('vacation',`${y}-01-01`,`${y}-12-31`);$('vacationEntitlement').textContent=entitlement===''?'Nicht hinterlegt':entitlement+' Tage';$('vacationUsed').textContent=used+' Tage';$('vacationRemaining').textContent=entitlement===''?'–':(entitlement-used)+' Tage';
+ let list=[...absences].sort((a,b)=>b.start.localeCompare(a.start));$('absenceList').innerHTML=list.length?list.map(a=>`<div class="entry"><div class="row"><strong>${absenceTypes[a.type]}</strong><span>${a.start.split('-').reverse().join('.')} – ${a.end.split('-').reverse().join('.')}</span></div><div class="small">${a.note?escapeHtml(a.note)+' · ':''}${a.half?'halbtags':'ganztags'}</div><button class="secondary" style="margin-top:7px" onclick="deleteAbsence('${a.id}')">Eintrag löschen</button></div>`).join(''):'Noch keine Abwesenheiten erfasst.';
+}
+window.deleteAbsence=id=>{if(confirm('Diese Abwesenheit wirklich löschen?')){absences=absences.filter(a=>a.id!==id);saveAbsences();render()}};
 function updateHistory(){
  let es=[...events].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  $('historyList').innerHTML=es.length?es.map(e=>`<div class="entry"><div class="row"><strong>${e.date.split('-').reverse().join('.')} · ${e.time}</strong><span>${types[e.type]}</span></div><div class="small">${e.manual?'Manuell erfasst':'Per Stempeluhr'}${e.note?' · '+escapeHtml(e.note):''}${e.lat?` · GPS ±${e.accuracy} m`:''}</div><button class="secondary" style="margin-top:7px" onclick="deleteEvent('${e.id}')">Eintrag löschen</button></div>`).join(''):'Noch keine Buchungen.';
 }
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 window.deleteEvent=id=>{if(confirm('Diesen Eintrag wirklich löschen?')){events=events.filter(e=>e.id!==id);save();render()}};
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['clock','summary','history','settings'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='summary')updateSummary()});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['clock','absence','summary','history','settings'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='summary')updateSummary();if(b.dataset.tab==='absence')updateAbsence()});
 $('inBtn').onclick=()=>gpsThen('in');$('pauseBtn').onclick=()=>gpsThen('pauseStart');$('resumeBtn').onclick=()=>gpsThen('pauseEnd');$('outBtn').onclick=()=>gpsThen('out');
 $('manualDate').value=today();$('manualTime').value=fmtTime(new Date());
 $('addManual').onclick=()=>{let d=$('manualDate').value,t=$('manualTime').value;if(!d||!t)return alert('Bitte Datum und Uhrzeit angeben.');let [y,m,day]=d.split('-').map(Number),[h,min]=t.split(':').map(Number);let dt=new Date(y,m-1,day,h,min);addEvent($('manualType').value,dt,true,$('manualNote').value);$('manualNote').value='';alert('Manueller Eintrag gespeichert.')};
-function loadSettings(){ $('weeklyHours').value=settings.weeklyHours||40;$('workplace').value=settings.workplace||'';$('radius').value=settings.radius||150;$('lat').value=settings.lat??'';$('lon').value=settings.lon??''}
-$('saveSettings').onclick=()=>{settings={weeklyHours:Number($('weeklyHours').value)||40,workplace:$('workplace').value,radius:Number($('radius').value)||150,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value)};saveSettings();render();alert('Einstellungen gespeichert.')};
+function loadSettings(){ $('weeklyHours').value=settings.weeklyHours||40;$('vacationEntitlementSetting').value=settings.vacationDays??'';$('workplace').value=settings.workplace||'';$('radius').value=settings.radius||150;$('lat').value=settings.lat??'';$('lon').value=settings.lon??''}
+$('saveSettings').onclick=()=>{settings={weeklyHours:Number($('weeklyHours').value)||40,vacationDays:$('vacationEntitlementSetting').value===''?null:Number($('vacationEntitlementSetting').value),workplace:$('workplace').value,radius:Number($('radius').value)||150,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value)};saveSettings();render();alert('Einstellungen gespeichert.')};
 $('getLocation').onclick=()=>{if(!navigator.geolocation)return alert('GPS wird von diesem Browser nicht unterstützt.');navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(6);$('lon').value=p.coords.longitude.toFixed(6);alert('Standort übernommen. Bitte anschließend Einstellungen speichern.')},()=>alert('Standort konnte nicht ermittelt werden. Bitte Standortfreigabe prüfen.'),{enableHighAccuracy:true})};
-$('exportCsv').onclick=()=>{let rows=[['Datum','Uhrzeit','Buchung','Erfassung','Notiz','Breitengrad','Längengrad','Genauigkeit m'],...events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(e=>[e.date,e.time,types[e.type],e.manual?'Manuell':'Stempeluhr',e.note||'',e.lat??'',e.lon??'',e.accuracy??''])];download('arbeitszeiten.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
-$('exportJson').onclick=()=>download('arbeitszeit-sicherung.json',JSON.stringify({events,settings},null,2),'application/json');
+$('addAbsence').onclick=()=>{let type=$('absenceType').value,start=$('absenceStart').value,end=$('absenceEnd').value,note=$('absenceNote').value.trim();if(!start||!end)return alert('Bitte Beginn und Ende auswählen.');if(end<start)return alert('Das Enddatum darf nicht vor dem Startdatum liegen.');if(absences.some(a=>start<=a.end&&end>=a.start))return alert('Dieser Zeitraum überschneidet sich mit einer bereits erfassten Abwesenheit. Bitte prüfe die vorhandenen Einträge.');absences.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type,start,end,note,half:false});saveAbsences();$('absenceNote').value='';render();alert('Abwesenheit gespeichert.');};
+$('viewYear').addEventListener('change',()=>{updateSummary();updateAbsence()});$('viewMonth').addEventListener('change',updateSummary);
+$('absenceStart').value=today();$('absenceEnd').value=today();
+$('exportCsv').onclick=()=>{let rows=[['Datum','Uhrzeit','Buchung','Erfassung','Notiz','Breitengrad','Längengrad','Genauigkeit m'],...events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(e=>[e.date,e.time,types[e.type],e.manual?'Manuell':'Stempeluhr',e.note||'',e.lat??'',e.lon??'',e.accuracy??'']),...absences.map(a=>[a.start,'',absenceTypes[a.type]+' bis '+a.end,'Abwesenheit',a.note||'', '', '', ''])];download('arbeitszeiten.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
+$('exportJson').onclick=()=>download('arbeitszeit-sicherung.json',JSON.stringify({events,absences,settings},null,2),'application/json');
 function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
-$('clearData').onclick=()=>{if(confirm('Wirklich alle Buchungen löschen? Vorher am besten Datensicherung exportieren.')){events=[];save();render()}};
+$('clearData').onclick=()=>{if(confirm('Wirklich alle Buchungen löschen? Vorher am besten Datensicherung exportieren.')){events=[];absences=[];save();saveAbsences();render()}};
 function distance(lat1,lon1,lat2,lon2){const R=6371000,p=Math.PI/180;let a=Math.sin((lat2-lat1)*p/2)**2+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.sin((lon2-lon1)*p/2)**2;return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
 let lastGeoCheck=0;
 function checkGeofence(){if(!settings.lat||!settings.lon||!navigator.geolocation||Date.now()-lastGeoCheck<60000)return;lastGeoCheck=Date.now();navigator.geolocation.getCurrentPosition(p=>{let dist=distance(p.coords.latitude,p.coords.longitude,settings.lat,settings.lon);if(dist<=Number(settings.radius||150)&&Notification.permission==='granted'&&!sessionStorage.getItem('insideNotice')){new Notification('Arbeitsstandort erreicht',{body:'Du bist in der Nähe deines Betriebs. Möchtest du deine Arbeitszeit erfassen?'});sessionStorage.setItem('insideNotice','1')}if(dist>Number(settings.radius||150)*1.5)sessionStorage.removeItem('insideNotice')},()=>{}, {maximumAge:30000,timeout:5000})}
 function askNotification(){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}
-loadSettings();render();setInterval(()=>{render();checkGeofence()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkGeofence()});if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+loadSettings();renderYearOptions();updateSummary();updateAbsence();render();setInterval(()=>{render();checkGeofence()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkGeofence()});if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
