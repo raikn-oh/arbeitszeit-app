@@ -81,7 +81,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 <div class="formgrid"><div><label for="absenceStart">Von</label><input id="absenceStart" type="date"></div><div><label for="absenceEnd">Bis einschließlich</label><input id="absenceEnd" type="date"></div></div>
 <label for="absenceNote">Notiz (optional)</label><input id="absenceNote" placeholder="z. B. Arzttermin / Anlass">
 <button class="secondary" id="addAbsence" style="width:100%;margin-top:13px">Abwesenheit speichern</button></div>
-<div class="card"><h2>Urlaubskonto <span class="pill" id="vacationYearLabel"></span></h2><div class="row"><span class="muted">Jahresanspruch</span><strong id="vacationEntitlement">Noch einzustellen</strong></div><div class="row"><span class="muted">Genommen</span><strong id="vacationUsed">0 Tage</strong></div><div class="row"><span>Verbleibend</span><strong id="vacationRemaining">–</strong></div><p class="small">Deinen jährlichen Urlaubsanspruch kannst du in den Einstellungen eintragen. Bis dahin wird kein Resturlaub geschätzt.</p></div>
+<div class="card"><h2>Urlaubskonto <span class="pill" id="vacationYearLabel"></span></h2><div class="row"><span class="muted">Jahresanspruch</span><strong id="vacationEntitlement">Noch einzustellen</strong></div><div class="row"><span class="muted">Genommen im Jahr</span><strong id="vacationUsed">0 Tage</strong></div><div class="row"><span class="muted">Eingetragener Resturlaub</span><strong id="vacationBalanceDisplay">Nicht hinterlegt</strong></div><div class="row"><span>Verbleibend</span><strong id="vacationRemaining">–</strong></div><p class="small">Vorläufig sind 11 Resturlaubstage eingetragen (deine Schätzung). Bitte prüfe den Wert in den Einstellungen. Später eingetragene Urlaubstage werden davon abgezogen.</p></div>
 <div class="card"><h2>Erfasste Abwesenheiten</h2><div id="absenceList"></div></div>
 </section>
 <section id="summary" class="hidden">
@@ -100,7 +100,10 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:16px}
 <h2>Arbeitszeitmodell</h2>
 <label for="weeklyHours">Wochen-Sollstunden</label><input id="weeklyHours" type="number" min="1" max="80" step=".5" value="40">
 <label for="vacationEntitlementSetting">Urlaubsanspruch pro Jahr (Tage)</label><input id="vacationEntitlementSetting" type="number" min="0" max="60" step="0.5" placeholder="Bitte eintragen">
-<p class="small">Bitte trage deinen tatsächlichen Jahresanspruch laut Arbeitsvertrag ein. Es wird kein Anspruch vorausgesetzt.</p>
+<p class="small">Bitte trage deinen tatsächlichen Jahresanspruch laut Arbeitsvertrag ein.</p>
+<label for="vacationBalanceSetting">Aktuell verbleibender Resturlaub (Tage)</label><input id="vacationBalanceSetting" type="number" min="0" max="60" step="0.5" placeholder="z. B. 11">
+<label for="vacationBalanceDateSetting">Stand vom</label><input id="vacationBalanceDateSetting" type="date">
+<p class="small">Dieser Wert ist ein manuell bestätigter Zwischenstand. Urlaubstage, die nach diesem Datum eingetragen werden, zieht die App automatisch davon ab.</p>
 <p class="small">Standardmäßig werden die Wochenstunden auf Montag bis Freitag verteilt (hier 8 Stunden pro Arbeitstag).</p>
 <label for="workplace">Name des Betriebsstandorts</label><input id="workplace" placeholder="z. B. Firmenstandort">
 <label for="radius">Geofence-Radius in Metern</label><input id="radius" type="number" min="50" max="2000" value="150">
@@ -128,6 +131,7 @@ const minsText=m=>{let sign=m<0?'-':'';m=Math.abs(Math.round(m));return sign+pad
 const save=()=>localStorage.setItem(KEY,JSON.stringify(events));
 const saveAbsences=()=>localStorage.setItem(ABSENCES,JSON.stringify(absences));
 const saveSettings=()=>localStorage.setItem(SETTINGS,JSON.stringify(settings));
+if(settings.vacationBalance===undefined){settings.vacationBalance=11;settings.vacationBalanceDate=today();saveSettings()} // Vorläufige Übernahme der vom Nutzer geschätzten 11 Resturlaubstage
 function sortedDay(day){return events.filter(e=>e.date===day).sort((a,b)=>a.time.localeCompare(b.time)||a.created-b.created)}
 function calcDay(day){
  let es=sortedDay(day), start=null, pause=null, work=0;
@@ -183,7 +187,13 @@ function updateSummary(){
  let max=Math.max(1,...days.map(d=>Math.max(calcDay(dateKey(d)),absenceCredit(dateKey(d)))));$('monthChart').innerHTML=days.map(d=>{let k=dateKey(d),i=calcDay(k),a=absenceCredit(k),h=150*i/max,ha=150*a/max;return `<div class="barwrap" title="${k}: ${minsText(i)} gearbeitet, ${minsText(a)} Abwesenheit"><div style="height:150px;display:flex;align-items:end;justify-content:center;gap:2px"><div class="bar" style="height:${Math.max(i?3:0,h)}px"></div><div class="bar secondarybar" style="height:${Math.max(a?3:0,ha)}px"></div></div>${d.getDate()}</div>`}).join('');
  let yearStart=new Date(year,0,1),yearEnd=new Date(year,11,31);$('yearRows').innerHTML=Array.from({length:12},(_,m)=>{let a=new Date(year,m,1),b=new Date(year,m+1,0),now=new Date();if(a>now)return `<div class="row"><span>${a.toLocaleDateString('de-DE',{month:'long'})}</span><span class="small">Noch nicht begonnen</span><span></span></div>`;if(b>now)b=now;let ds=datesBetween(a,b),t=rangeTotals(ds),v=absenceDaysInRange('vacation',dateKey(a),dateKey(b)),s=absenceDaysInRange('sick',dateKey(a),dateKey(b));return `<div class="row"><span>${a.toLocaleDateString('de-DE',{month:'long'})}</span><span>${minsText(t.ist+t.abs-t.soll)} Std.</span><span class="small">Urlaub ${v} · Krank ${s}</span></div>`}).join('');
 }
-function updateAbsence(){let y=Number($('viewYear')?.value||new Date().getFullYear());$('vacationYearLabel').textContent=y;let entitlement=settings.vacationDays==null?'':Number(settings.vacationDays);let used=absenceDaysInRange('vacation',`${y}-01-01`,`${y}-12-31`);$('vacationEntitlement').textContent=entitlement===''?'Nicht hinterlegt':entitlement+' Tage';$('vacationUsed').textContent=used+' Tage';$('vacationRemaining').textContent=entitlement===''?'–':(entitlement-used)+' Tage';
+function updateAbsence(){let y=Number($('viewYear')?.value||new Date().getFullYear());$('vacationYearLabel').textContent=y;let entitlement=settings.vacationDays==null?'':Number(settings.vacationDays);let used=absenceDaysInRange('vacation',`${y}-01-01`,`${y}-12-31`);$('vacationEntitlement').textContent=entitlement===''?'Nicht hinterlegt':entitlement+' Tage';$('vacationUsed').textContent=used+' Tage';
+ let balance=settings.vacationBalance==null?'':Number(settings.vacationBalance),balanceDate=settings.vacationBalanceDate||'';
+ let manualForYear=balance!==''&&balanceDate&&Number(balanceDate.slice(0,4))===y;
+ let balanceNextDate='';if(manualForYear){let bd=new Date(balanceDate+'T12:00:00');bd.setDate(bd.getDate()+1);balanceNextDate=dateKey(bd)}let takenAfter=manualForYear&&balanceNextDate<=`${y}-12-31`?absenceDaysInRange('vacation',balanceNextDate,`${y}-12-31`):0;
+ let manualRemaining=manualForYear?balance-takenAfter:null;
+ $('vacationBalanceDisplay').textContent=manualForYear?`${balance} Tage (Stand ${balanceDate.split('-').reverse().join('.')})`:'Nicht hinterlegt';
+ $('vacationRemaining').textContent=manualForYear?`${manualRemaining} Tage`:entitlement===''?'–':(entitlement-used)+' Tage';
  let list=[...absences].sort((a,b)=>b.start.localeCompare(a.start));$('absenceList').innerHTML=list.length?list.map(a=>`<div class="entry"><div class="row"><strong>${absenceTypes[a.type]}</strong><span>${a.start.split('-').reverse().join('.')} – ${a.end.split('-').reverse().join('.')}</span></div><div class="small">${a.note?escapeHtml(a.note)+' · ':''}${a.half?'halbtags':'ganztags'}</div><button class="secondary" style="margin-top:7px" onclick="deleteAbsence('${a.id}')">Eintrag löschen</button></div>`).join(''):'Noch keine Abwesenheiten erfasst.';
 }
 window.deleteAbsence=id=>{if(confirm('Diese Abwesenheit wirklich löschen?')){absences=absences.filter(a=>a.id!==id);saveAbsences();render()}};
@@ -197,15 +207,76 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.query
 $('inBtn').onclick=()=>gpsThen('in');$('pauseBtn').onclick=()=>gpsThen('pauseStart');$('resumeBtn').onclick=()=>gpsThen('pauseEnd');$('outBtn').onclick=()=>gpsThen('out');
 $('manualDate').value=today();$('manualTime').value=fmtTime(new Date());
 $('addManual').onclick=()=>{let d=$('manualDate').value,t=$('manualTime').value;if(!d||!t)return alert('Bitte Datum und Uhrzeit angeben.');let [y,m,day]=d.split('-').map(Number),[h,min]=t.split(':').map(Number);let dt=new Date(y,m-1,day,h,min);addEvent($('manualType').value,dt,true,$('manualNote').value);$('manualNote').value='';alert('Manueller Eintrag gespeichert.')};
-function loadSettings(){ $('weeklyHours').value=settings.weeklyHours||40;$('vacationEntitlementSetting').value=settings.vacationDays??'';$('workplace').value=settings.workplace||'';$('radius').value=settings.radius||150;$('lat').value=settings.lat??'';$('lon').value=settings.lon??''}
-$('saveSettings').onclick=()=>{settings={weeklyHours:Number($('weeklyHours').value)||40,vacationDays:$('vacationEntitlementSetting').value===''?null:Number($('vacationEntitlementSetting').value),workplace:$('workplace').value,radius:Number($('radius').value)||150,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value)};saveSettings();render();alert('Einstellungen gespeichert.')};
+function loadSettings(){ $('weeklyHours').value=settings.weeklyHours||40;$('vacationEntitlementSetting').value=settings.vacationDays??'';$('vacationBalanceSetting').value=settings.vacationBalance??'';$('vacationBalanceDateSetting').value=settings.vacationBalanceDate||'';$('workplace').value=settings.workplace||'';$('radius').value=settings.radius||150;$('lat').value=settings.lat??'';$('lon').value=settings.lon??''}
+$('saveSettings').onclick=()=>{settings={...settings,weeklyHours:Number($('weeklyHours').value)||40,vacationDays:$('vacationEntitlementSetting').value===''?null:Number($('vacationEntitlementSetting').value),vacationBalance:$('vacationBalanceSetting').value===''?null:Number($('vacationBalanceSetting').value),vacationBalanceDate:$('vacationBalanceDateSetting').value||'',workplace:$('workplace').value,radius:Number($('radius').value)||150,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value)};saveSettings();render();alert('Einstellungen gespeichert.')};
 $('getLocation').onclick=()=>{if(!navigator.geolocation)return alert('GPS wird von diesem Browser nicht unterstützt.');navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(6);$('lon').value=p.coords.longitude.toFixed(6);alert('Standort übernommen. Bitte anschließend Einstellungen speichern.')},()=>alert('Standort konnte nicht ermittelt werden. Bitte Standortfreigabe prüfen.'),{enableHighAccuracy:true})};
 $('addAbsence').onclick=()=>{let type=$('absenceType').value,start=$('absenceStart').value,end=$('absenceEnd').value,note=$('absenceNote').value.trim();if(!start||!end)return alert('Bitte Beginn und Ende auswählen.');if(end<start)return alert('Das Enddatum darf nicht vor dem Startdatum liegen.');if(absences.some(a=>start<=a.end&&end>=a.start))return alert('Dieser Zeitraum überschneidet sich mit einer bereits erfassten Abwesenheit. Bitte prüfe die vorhandenen Einträge.');absences.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type,start,end,note,half:false});saveAbsences();$('absenceNote').value='';render();alert('Abwesenheit gespeichert.');};
 $('viewYear').addEventListener('change',()=>{updateSummary();updateAbsence()});$('viewMonth').addEventListener('change',updateSummary);
 $('absenceStart').value=today();$('absenceEnd').value=today();
-$('exportCsv').onclick=()=>{let rows=[['Datum','Uhrzeit','Buchung','Erfassung','Notiz','Breitengrad','Längengrad','Genauigkeit m'],...events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(e=>[e.date,e.time,types[e.type],e.manual?'Manuell':'Stempeluhr',e.note||'',e.lat??'',e.lon??'',e.accuracy??'']),...absences.map(a=>[a.start,'',absenceTypes[a.type]+' bis '+a.end,'Abwesenheit',a.note||'', '', '', ''])];download('arbeitszeiten.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
+$('exportCsv').textContent='Excel-Auswertung herunterladen';
+$('exportCsv').onclick=exportExcel;
+function exportExcel(){
+ const year=Number($('viewYear').value||new Date().getFullYear()),now=new Date(),todayKey=today();
+ const fmtDate=d=>dateKey(d).split('-').reverse().join('.');
+ const hours=m=>Math.round((m/60)*100)/100;
+ const monthData=[];
+ for(let m=0;m<12;m++){
+  const a=new Date(year,m,1),monthEnd=new Date(year,m+1,0);
+  if(a>now){monthData.push({month:a.toLocaleDateString('de-DE',{month:'long'}),future:true,soll:0,ist:0,abs:0,saldo:0,vac:0,sick:0,special:0});continue}
+  const b=year===now.getFullYear()&&monthEnd>now?now:monthEnd;
+  const ds=datesBetween(a,b),t=rangeTotals(ds);
+  monthData.push({month:a.toLocaleDateString('de-DE',{month:'long'}),future:false,soll:t.soll,ist:t.ist,abs:t.abs,saldo:t.ist+t.abs-t.soll,vac:absenceDaysInRange('vacation',dateKey(a),dateKey(b)),sick:absenceDaysInRange('sick',dateKey(a),dateKey(b)),special:absenceDaysInRange('special',dateKey(a),dateKey(b))});
+ }
+ const dayRows=[];
+ const yearStart=new Date(year,0,1),yearEnd=new Date(year,11,31),lastDay=year===now.getFullYear()?now:yearEnd;
+ if(yearStart<=now)for(const d of datesBetween(yearStart,lastDay)){
+  const k=dateKey(d),worked=calcDay(k),credit=absenceCredit(k),soll=dailySoll(d),absence=absenceForDay(k);
+  dayRows.push([fmtDate(d),d.toLocaleDateString('de-DE',{weekday:'long'}),hours(soll),hours(worked),hours(credit),hours(worked+credit-soll),absence.map(a=>absenceTypes[a.type]).join(', '),absence.map(a=>a.note||'').filter(Boolean).join('; ')]);
+ }
+ const monthlyRows=[['Monat','Sollstunden','Gearbeitet (Std.)','Abwesenheit angerechnet (Std.)','Saldo (Std.)','Urlaub (Tage)','Krankheit (Tage)','Sonderurlaub (Tage)'],...monthData.map(x=>x.future?[x.month,'Noch nicht begonnen','','','','','','']:[x.month,hours(x.soll),hours(x.ist),hours(x.abs),hours(x.saldo),x.vac,x.sick,x.special])];
+ const activeMonths=monthData.filter(x=>!x.future),totals=activeMonths.reduce((o,x)=>{for(const k of ['soll','ist','abs','saldo','vac','sick','special'])o[k]+=x[k];return o},{soll:0,ist:0,abs:0,saldo:0,vac:0,sick:0,special:0});
+ monthlyRows.push(['GESAMT',hours(totals.soll),hours(totals.ist),hours(totals.abs),hours(totals.saldo),totals.vac,totals.sick,totals.special]);
+ const annualRows=[['Kennzahl','Wert'],['Ausgewähltes Jahr',year],['Sollstunden',hours(totals.soll)],['Gearbeitete Stunden',hours(totals.ist)],['Angerechnete Abwesenheit (Std.)',hours(totals.abs)],['Jahressaldo (Std.)',hours(totals.saldo)],['Urlaubstage',totals.vac],['Krankheitstage',totals.sick],['Sonderurlaubstage',totals.special],['Auswertungsstand',fmtDate(lastDay)],['Hinweis','Saldo = gearbeitete Stunden + angerechnete Abwesenheit - Sollstunden']];
+ const absenceRows=[['Art','Von','Bis einschließlich','Tage im Auswertungsjahr (Mo–Fr)','Notiz'],...absences.filter(a=>a.start<=`${year}-12-31`&&a.end>=`${year}-01-01`).sort((a,b)=>a.start.localeCompare(b.start)).map(a=>[absenceTypes[a.type],a.start.split('-').reverse().join('.'),a.end.split('-').reverse().join('.'),absenceDaysInRange(a.type,a.start<`${year}-01-01`?`${year}-01-01`:a.start,a.end>`${year}-12-31`?`${year}-12-31`:a.end),a.note||''])];
+ const stampRows=[['Datum','Uhrzeit','Buchung','Erfassung','Notiz','Breitengrad','Längengrad','Genauigkeit (m)'],...events.filter(e=>Number(e.date.slice(0,4))===year).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(e=>[e.date.split('-').reverse().join('.'),e.time,types[e.type],e.manual?'Manuell':'Stempeluhr',e.note||'',e.lat??'',e.lon??'',e.accuracy??''])];
+ const balance= settings.vacationBalance==null?'':Number(settings.vacationBalance),balanceDate=settings.vacationBalanceDate||'';
+ let balanceRows=[['Urlaubskonto','Wert'],['Jahresanspruch (Tage)',settings.vacationDays??'Nicht hinterlegt'],['Eingetragener Resturlaub (Tage)',balance===''?'Nicht hinterlegt':balance],['Stand vom',balanceDate?balanceDate.split('-').reverse().join('.'):''],['Im Jahr genommen (Tage)',totals.vac],['Berechneter Resturlaub (Tage)',balance!==''&&balanceDate&&Number(balanceDate.slice(0,4))===year?Math.round((balance-absenceDaysInRange('vacation',(()=>{let d=new Date(balanceDate+'T12:00:00');d.setDate(d.getDate()+1);return dateKey(d)})(),`${year}-12-31`))*100)/100:(settings.vacationDays==null?'Nicht berechenbar':Math.round((Number(settings.vacationDays)-totals.vac)*100)/100)],['Hinweis','Manueller Resturlaub wird ab dem angegebenen Standdatum um später eingetragene Urlaubstage reduziert.']];
+ const sheets=[['Monatsübersicht',monthlyRows],['Jahresübersicht',annualRows],['Tagesdetails',[['Datum','Wochentag','Soll (Std.)','Gearbeitet (Std.)','Abwesenheit (Std.)','Saldo (Std.)','Abwesenheitsart','Notiz'],...dayRows]],['Abwesenheiten',absenceRows],['Stempelzeiten',stampRows],['Urlaubskonto',balanceRows]];
+ download(`Arbeitszeit-Auswertung-${year}.xlsx`,createXlsxWorkbook(sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+function createXlsxWorkbook(sheets){
+ const enc=new TextEncoder(),esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const colName=n=>{let s='';while(n>0){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s};
+ const sheetXml=(name,rows)=>{
+  const maxCols=Math.max(1,...rows.map(r=>r.length));
+  const cols=Array.from({length:maxCols},(_,i)=>{let width=Math.max(12,...rows.map(r=>String(r[i]??'').length+2));return `<col min="${i+1}" max="${i+1}" width="${Math.min(42,width)}" customWidth="1"/>`}).join('');
+  const body=rows.map((row,ri)=>`<row r="${ri+1}">${row.map((v,ci)=>{let ref=colName(ci+1)+(ri+1),style=ri===0?1:(name==='Monatsübersicht'&&ri===rows.length-1?3:(typeof v==='number'?2:0));if(typeof v==='number'&&Number.isFinite(v))return `<c r="${ref}" s="${style}"><v>${v}</v></c>`;return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`}).join('')}</row>`).join('');
+  const lastCell=colName(maxCols)+Math.max(1,rows.length);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${body}</sheetData><autoFilter ref="A1:${lastCell}"/></worksheet>`;
+ };
+ const files={};
+ files['[Content_Types].xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+ files['_rels/.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+ files['xl/workbook.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([name],i)=>`<sheet name="${esc(name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
+ files['xl/_rels/workbook.xml.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ files['xl/styles.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Aptos"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Aptos"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF244B3A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ sheets.forEach(([name,rows],i)=>files[`xl/worksheets/sheet${i+1}.xml`]=sheetXml(name,rows));
+ return zipStore(files);
+}
+function zipStore(files){
+ const enc=new TextEncoder(),crcTable=(()=>{let t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+ const crc32=data=>{let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=crcTable[(c^data[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+ const locals=[],centrals=[];let offset=0;
+ for(const [name,content] of Object.entries(files)){
+  const nb=enc.encode(name),data=typeof content==='string'?enc.encode(content):content,crc=crc32(data);
+  const lh=new Uint8Array(30+nb.length),ld=new DataView(lh.buffer);ld.setUint32(0,0x04034b50,true);ld.setUint16(4,20,true);ld.setUint16(6,0x0800,true);ld.setUint16(8,0,true);ld.setUint32(14,crc,true);ld.setUint32(18,data.length,true);ld.setUint32(22,data.length,true);ld.setUint16(26,nb.length,true);lh.set(nb,30);locals.push(lh,data);
+  const ch=new Uint8Array(46+nb.length),cd=new DataView(ch.buffer);cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x0800,true);cd.setUint16(10,0,true);cd.setUint32(16,crc,true);cd.setUint32(20,data.length,true);cd.setUint32(24,data.length,true);cd.setUint16(28,nb.length,true);cd.setUint32(42,offset,true);ch.set(nb,46);centrals.push(ch);offset+=lh.length+data.length;
+ }
+ const centralSize=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ed=new DataView(end.buffer);ed.setUint32(0,0x06054b50,true);ed.setUint16(8,centrals.length,true);ed.setUint16(10,centrals.length,true);ed.setUint32(12,centralSize,true);ed.setUint32(16,offset,true);
+ const total=offset+centralSize+end.length,out=new Uint8Array(total);let pos=0;for(const part of [...locals,...centrals,end]){out.set(part,pos);pos+=part.length}return out;
+}
 $('exportJson').onclick=()=>download('arbeitszeit-sicherung.json',JSON.stringify({events,absences,settings},null,2),'application/json');
-function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 $('clearData').onclick=()=>{if(confirm('Wirklich alle Buchungen löschen? Vorher am besten Datensicherung exportieren.')){events=[];absences=[];save();saveAbsences();render()}};
 function distance(lat1,lon1,lat2,lon2){const R=6371000,p=Math.PI/180;let a=Math.sin((lat2-lat1)*p/2)**2+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.sin((lon2-lon1)*p/2)**2;return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
 let lastGeoCheck=0;

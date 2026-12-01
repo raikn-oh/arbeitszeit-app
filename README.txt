@@ -1,4 +1,4 @@
-ARBEITSZEIT – VERSION 2
+ARBEITSZEIT – VERSION 3
 
 Funktionen:
 - Ein-/Ausstempeln sowie Pause beginnen/fortsetzen
@@ -11,7 +11,7 @@ Funktionen:
 - Urlaubskonto mit einstellbarem Jahresanspruch
 - Monatsauswertung mit Jahres- und Monatsauswahl, Tagesliste und Balkengrafik
 - Jahresübersicht nach Monaten
-- Buchungsverlauf und CSV-/JSON-Export inklusive Abwesenheiten
+- Buchungsverlauf und mehrteiliger Excel-/JSON-Export inklusive Auswertungen und Abwesenheiten
 - Betriebsstandort und Radius speichern; Geofence-Prüfung solange App geöffnet ist
 
 WICHTIGE HINWEISE:
@@ -34,3 +34,14 @@ schließen und die App erneut öffnen. Die App verwendet einen aktualisierten Ca
 DATENSCHUTZ:
 Die GitHub-Pages-Dateien sind öffentlich erreichbar. Arbeitszeit- und Abwesenheitsdaten
 werden nicht zu GitHub hochgeladen, sondern nur lokal im Browser gespeichert.
+
+
+Version 3: Das Urlaubskonto kann einen manuell bestätigten aktuellen Resturlaub mit Stichtag speichern. Der Excel-Export erstellt eine formatierte Excel-Arbeitsmappe im .xlsx-Format mit Monatsübersicht, Jahresübersicht, Tagesdetails, Abwesenheiten, Stempelzeiten und Urlaubskonto.
+
+
+VERSION 3 – NEU:
+- Aktuell verbleibender Resturlaub kann manuell mit Stichtag hinterlegt werden. Beim ersten Start nach dem Update werden vorläufig 11 Tage (Stand heute) eingetragen, entsprechend deiner Schätzung. Bitte unter Einstellungen prüfen und bei Bedarf anpassen.
+- Der Excel-Export erstellt eine echte formatierte Excel-Arbeitsmappe (.xlsx) mit sechs Tabellenblättern: Monatsübersicht, Jahresübersicht, Tagesdetails, Abwesenheiten, Stempelzeiten und Urlaubskonto. Die Stunden, Abwesenheiten und Salden werden vor dem Export berechnet.
+
+UPDATE:
+Bitte alle sechs Dateien aus dem ZIP direkt in das Hauptverzeichnis des GitHub-Repositorys hochladen und gleichnamige Dateien ersetzen. Danach den Commit speichern. Arbeitszeitdaten bleiben im lokalen Speicher des iPhones; sie werden durch das Ersetzen der Web-App-Dateien nicht gelöscht. Vor größeren Änderungen trotzdem regelmäßig über Datensicherung eine JSON-Datei exportieren.
