@@ -45,3 +45,5 @@ VERSION 3 – NEU:
 
 UPDATE:
 Bitte alle sechs Dateien aus dem ZIP direkt in das Hauptverzeichnis des GitHub-Repositorys hochladen und gleichnamige Dateien ersetzen. Danach den Commit speichern. Arbeitszeitdaten bleiben im lokalen Speicher des iPhones; sie werden durch das Ersetzen der Web-App-Dateien nicht gelöscht. Vor größeren Änderungen trotzdem regelmäßig über Datensicherung eine JSON-Datei exportieren.
+
+Version 3.1: Halbe Abwesenheitstage über Dauer je Arbeitstag erfassen. Bei mehreren Tagen gilt die Auswahl je Arbeitstag.
